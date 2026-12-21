@@ -12,6 +12,9 @@ from project_doctor import __version__
 from project_doctor.scanner import scan_project
 
 
+SEVERITY_RANKS = {"info": 1, "warning": 2, "error": 3}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="project-doctor",
@@ -29,10 +32,20 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         help="Output format: text, json, json-summary, markdown, or sarif (default: text).",
     )
-    parser.add_argument(
+    failure_group = parser.add_mutually_exclusive_group()
+    failure_group.add_argument(
         "--strict",
         action="store_true",
         help="Return exit code 1 when warnings or errors are found.",
+    )
+    failure_group.add_argument(
+        "--fail-on",
+        choices=("info", "warning", "error"),
+        metavar="SEVERITY",
+        help=(
+            "Return exit code 1 when a finding at this severity or higher is present "
+            "(info, warning, or error)."
+        ),
     )
     parser.add_argument(
         "--version",
@@ -151,8 +164,15 @@ def main(argv: list[str] | None = None) -> int:
         print(render_text(findings))
         print(f"\nSummary: {len(findings)} finding(s).")
 
-    has_problems = any(item.severity in {"warning", "error"} for item in findings)
-    return 1 if args.strict and has_problems else 0
+    threshold = "warning" if args.strict else args.fail_on
+    if threshold is None:
+        return 0
+
+    minimum_rank = SEVERITY_RANKS[threshold]
+    has_matching_finding = any(
+        SEVERITY_RANKS[item.severity] >= minimum_rank for item in findings
+    )
+    return 1 if has_matching_finding else 0
 
 
 if __name__ == "__main__":
