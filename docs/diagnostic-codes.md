@@ -40,6 +40,6 @@ The PEP 621 checks run only when a `[project]` table is present. Tool-only `pypr
 | --- | --- |
 | `0` | Scan completed. In strict mode, no warning or error was found. |
 | `1` | Strict mode found at least one warning or error. |
-| `2` | The supplied project path does not exist or is not a directory. |
+| `2` | The supplied path is invalid, report output could not be written, or CLI arguments are invalid. |
 
 The scanner is read-only. It does not install dependencies, execute code from the inspected project, access the network, or modify project files.
