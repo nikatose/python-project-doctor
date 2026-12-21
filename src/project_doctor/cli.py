@@ -25,9 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "json-summary", "markdown"),
         default="text",
-        help="Output format: text, json, or markdown (default: text).",
+        help="Output format: text, json, json-summary, or markdown (default: text).",
     )
     parser.add_argument(
         "--strict",
@@ -51,6 +51,20 @@ def render_text(findings: list) -> str:
         lines.append(f"[{finding.severity.upper()}] {finding.code}: {finding.message}")
         lines.append(f"  Recommendation: {finding.recommendation}")
     return "\n".join(lines)
+
+
+def render_json_summary(findings: list) -> str:
+    """Render diagnostics together with severity totals."""
+    summary = {
+        "total": len(findings),
+        "errors": sum(item.severity == "error" for item in findings),
+        "warnings": sum(item.severity == "warning" for item in findings),
+        "info": sum(item.severity == "info" for item in findings),
+    }
+    return json.dumps(
+        {"summary": summary, "diagnostics": [asdict(item) for item in findings]},
+        indent=2,
+    )
 
 
 def render_markdown(findings: list) -> str:
@@ -82,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.format == "json":
         print(json.dumps([asdict(item) for item in findings], indent=2))
+    elif args.format == "json-summary":
+        print(render_json_summary(findings))
     elif args.format == "markdown":
         print(render_markdown(findings))
     else:
