@@ -10,10 +10,11 @@ Python Project Doctor is designed to give developers a quick first-pass health c
 - Checks for common local virtual-environment directories.
 - Looks for a project README and `.gitignore`.
 - Checks whether a `tests/` directory exists.
-- Validates basic PEP 621 project metadata in `pyproject.toml`.
+- Validates basic PEP 621 project metadata.
 - Prints actionable findings in text, JSON, JSON summary, Markdown, or SARIF.
+- Saves reports to a file with `--output`.
 - Supports configurable severity thresholds for CI scripts.
-- Never modifies the inspected project.
+- Never modifies the inspected project unless an explicit report output path is supplied.
 
 ## Requirements
 
@@ -41,29 +42,23 @@ Inspect a different project:
 project-doctor /path/to/project
 ```
 
-Print machine-readable JSON:
+Choose an output format:
 
 ```bash
 project-doctor . --format json
-```
-
-Print a JSON summary with severity totals:
-
-```bash
 project-doctor . --format json-summary
-```
-
-Create a Markdown report suitable for an issue or pull request:
-
-```bash
 project-doctor . --format markdown
-```
-
-Create a SARIF 2.1.0 report for code-scanning integrations:
-
-```bash
 project-doctor . --format sarif
 ```
+
+Save a report instead of printing it:
+
+```bash
+project-doctor . --format json --output report.json
+project-doctor . --format sarif --output project-doctor.sarif
+```
+
+The output directory must already exist. The report is written as UTF-8; the command does not create parent directories.
 
 Choose which severity should make a CI command fail:
 
@@ -81,7 +76,7 @@ Exit codes:
 | --- | --- |
 | `0` | Scan completed; the selected failure threshold was not reached. |
 | `1` | A finding met the selected failure threshold. |
-| `2` | The supplied path is missing or is not a directory, or CLI arguments are invalid. |
+| `2` | The supplied path is invalid, report output failed, or CLI arguments are invalid. |
 
 ## Development
 
@@ -95,13 +90,7 @@ The GitHub Actions workflow tests Python 3.10–3.13 on Ubuntu and Windows.
 
 ## Current limitations
 
-This is an early version. It checks a small set of common project conventions and does not install packages, execute project code, inspect network resources, or automatically change files. A missing local virtual environment is reported as informational because some projects intentionally use another environment manager or a centrally managed environment.
-
-## Roadmap
-
-- Detect dependency declaration inconsistencies.
-- Add configurable checks and severity levels.
-- Introduce opt-in, reviewable fixes for safe issues.
+This is an early version. It checks a small set of common project conventions and does not install packages, execute project code, inspect network resources, or automatically fix findings. A missing local virtual environment is reported as informational because some projects intentionally use another environment manager or a centrally managed environment.
 
 ## License
 
