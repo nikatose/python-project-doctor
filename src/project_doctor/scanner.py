@@ -1,0 +1,103 @@
+"""Filesystem checks for common Python project setup issues."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Diagnostic:
+    """A single finding produced by the project scanner."""
+
+    code: str
+    severity: str
+    message: str
+    recommendation: str
+
+
+DEPENDENCY_FILES = (
+    "pyproject.toml",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "Pipfile",
+    "setup.py",
+    "setup.cfg",
+)
+VENV_DIRECTORIES = (".venv", "venv", "env")
+
+
+def scan_project(root: Path) -> list[Diagnostic]:
+    """Inspect *root* and return actionable diagnostics.
+
+    The scanner is read-only: it never creates, edits, or deletes project files.
+    """
+    root = Path(root).expanduser()
+
+    if not root.exists():
+        raise ValueError(f"Project path does not exist: {root}")
+    if not root.is_dir():
+        raise ValueError(f"Project path is not a directory: {root}")
+
+    findings: list[Diagnostic] = []
+
+    if not any((root / name).is_file() for name in DEPENDENCY_FILES):
+        findings.append(
+            Diagnostic(
+                code="DEPENDENCIES001",
+                severity="warning",
+                message="No Python dependency or project configuration file was found.",
+                recommendation=(
+                    "Add a pyproject.toml or a requirements.txt file to document "
+                    "the project's dependencies and setup."
+                ),
+            )
+        )
+
+    if not any((root / name).is_dir() for name in VENV_DIRECTORIES):
+        findings.append(
+            Diagnostic(
+                code="ENVIRONMENT001",
+                severity="info",
+                message="No common virtual-environment directory was found.",
+                recommendation=(
+                    "If this project uses a virtual environment, create one locally "
+                    "and keep it out of version control."
+                ),
+            )
+        )
+
+    if not any((root / name).is_file() for name in ("README.md", "README.rst", "README")):
+        findings.append(
+            Diagnostic(
+                code="DOCS001",
+                severity="warning",
+                message="The project has no README file.",
+                recommendation="Add a README with installation and usage instructions.",
+            )
+        )
+
+    if not (root / ".gitignore").is_file():
+        findings.append(
+            Diagnostic(
+                code="GIT001",
+                severity="warning",
+                message="No .gitignore file was found.",
+                recommendation=(
+                    "Add a .gitignore that excludes virtual environments, bytecode, "
+                    "test caches, and local secrets."
+                ),
+            )
+        )
+
+    if not (root / "tests").is_dir():
+        findings.append(
+            Diagnostic(
+                code="TESTS001",
+                severity="warning",
+                message="No tests directory was found.",
+                recommendation="Add automated tests for the project's core behavior.",
+            )
+        )
+
+    return findings
