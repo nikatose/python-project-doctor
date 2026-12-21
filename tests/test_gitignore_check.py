@@ -25,6 +25,17 @@ class GitignoreCheckTests(unittest.TestCase):
 
         self.assertIn("GIT002", codes)
 
+    def test_reports_gitignore_with_invalid_utf8(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".gitignore").write_bytes(b"\xff\xfe")
+            findings = scan_project(root)
+
+        diagnostic = next(item for item in findings if item.code == "GIT003")
+        self.assertEqual(diagnostic.severity, "warning")
+        self.assertIn("UTF-8", diagnostic.recommendation)
+        self.assertNotIn("GIT002", {item.code for item in findings})
+
 
 if __name__ == "__main__":
     unittest.main()
