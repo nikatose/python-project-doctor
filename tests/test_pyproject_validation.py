@@ -77,36 +77,36 @@ class PyprojectValidationTests(unittest.TestCase):
 
     def test_accepts_requires_python_string(self) -> None:
         codes = self.scan_config(
-            '[project]\\nname = "sample"\\nrequires-python = ">=3.10"\\n'
+            '[project]\nname = "sample"\nrequires-python = ">=3.10"\n'
         )
         self.assertNotIn("PYPROJECT005", codes)
 
     def test_accepts_omitted_requires_python(self) -> None:
-        codes = self.scan_config('[project]\\nname = "sample"\\n')
+        codes = self.scan_config('[project]\nname = "sample"\n')
         self.assertNotIn("PYPROJECT005", codes)
 
     def test_rejects_empty_requires_python(self) -> None:
         codes = self.scan_config(
-            '[project]\\nname = "sample"\\nrequires-python = "  "'
+            '[project]\nname = "sample"\nrequires-python = "  "'
         )
         self.assertIn("PYPROJECT005", codes)
 
     def test_rejects_non_string_requires_python(self) -> None:
         codes = self.scan_config(
-            '[project]\\nname = "sample"\\nrequires-python = 3.10'
+            '[project]\nname = "sample"\nrequires-python = 3.10'
         )
         self.assertIn("PYPROJECT005", codes)
 
     def test_rejects_static_and_dynamic_requires_python(self) -> None:
         codes = self.scan_config(
-            '[project]\\nname = "sample"\\nrequires-python = ">=3.10"\\n'
-            'dynamic = ["requires-python"]\\n'
+            '[project]\nname = "sample"\nrequires-python = ">=3.10"\n'
+            'dynamic = ["requires-python"]\n'
         )
         self.assertIn("PYPROJECT005", codes)
 
     def test_accepts_dynamic_requires_python(self) -> None:
         codes = self.scan_config(
-            '[project]\\nname = "sample"\\ndynamic = ["requires-python"]\\n'
+            '[project]\nname = "sample"\ndynamic = ["requires-python"]\n'
         )
         self.assertNotIn("PYPROJECT005", codes)
 
