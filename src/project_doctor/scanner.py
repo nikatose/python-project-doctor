@@ -103,7 +103,6 @@ def scan_project(root: Path) -> list[Diagnostic]:
                     )
                     if (
                         not valid_dynamic
-                        or (version is None and not version_is_dynamic)
                         or (version is not None and not version_is_valid)
                         or (version is not None and version_is_dynamic)
                     ):
@@ -112,14 +111,12 @@ def scan_project(root: Path) -> list[Diagnostic]:
                                 code="PYPROJECT003",
                                 severity="error",
                                 message=(
-                                    "The [project] table must define a non-empty "
-                                    "version string or declare version as dynamic, "
-                                    "but not both."
+                                    "The [project] version must be a non-empty "
+                                    "string and must not also be listed as dynamic."
                                 ),
                                 recommendation=(
-                                    "Set version = \"0.1.0\" or include \"version\" "
-                                    "in the dynamic array when a build backend "
-                                    "provides it."
+                                    "Use a non-empty version string, or remove the "
+                                    "static version when declaring it as dynamic."
                                 ),
                             )
                         )
