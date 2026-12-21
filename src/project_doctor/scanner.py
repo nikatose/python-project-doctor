@@ -189,7 +189,7 @@ def scan_project(root: Path) -> list[Diagnostic]:
                                 severity="error",
                                 message=(
                                     "The [project] dependency declarations must use "
-                                    "non-empty PEP 508 strings in arrays and named "
+                                    "non-empty strings in arrays and named "
                                     "optional-dependency groups."
                                 ),
                                 recommendation=(
