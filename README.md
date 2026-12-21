@@ -10,7 +10,7 @@ Python Project Doctor is designed to give developers a quick first-pass health c
 - Checks for common local virtual-environment directories.
 - Looks for a project README and `.gitignore`.
 - Checks whether a `tests/` directory exists.
-- Validates basic PEP 621 project metadata.
+- Checks basic PEP 621 metadata field types and declaration shape; it does not fully validate PEP 440 or PEP 508 syntax.
 - Prints actionable findings in text, JSON, JSON summary, Markdown, or SARIF.
 - Saves reports to a file with `--output`.
 - Supports configurable severity thresholds for CI scripts.
