@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 
 try:
@@ -30,6 +31,36 @@ DEPENDENCY_FILES = (
     "setup.cfg",
 )
 VENV_DIRECTORIES = (".venv", "venv", "env")
+IGNORED_TEST_DISCOVERY_DIRECTORIES = frozenset(
+    {
+        ".git",
+        ".mypy_cache",
+        ".nox",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".tox",
+        ".venv",
+        "__pycache__",
+        "build",
+        "dist",
+        "env",
+        "node_modules",
+        "venv",
+    }
+)
+
+
+def _has_discoverable_test_file(tests_dir: Path) -> bool:
+    """Find test*.py files without descending into generated or environment folders."""
+    for current_dir, directory_names, file_names in os.walk(tests_dir):
+        directory_names[:] = [
+            name
+            for name in directory_names
+            if name not in IGNORED_TEST_DISCOVERY_DIRECTORIES
+        ]
+        if any(name.startswith("test") and name.endswith(".py") for name in file_names):
+            return True
+    return False
 
 
 def scan_project(root: Path) -> list[Diagnostic]:
@@ -248,7 +279,7 @@ def scan_project(root: Path) -> list[Diagnostic]:
                 recommendation="Add automated tests for the project's core behavior.",
             )
         )
-    elif not any(tests_dir.rglob("test*.py")):
+    elif not _has_discoverable_test_file(tests_dir):
         findings.append(
             Diagnostic(
                 code="TESTS002",
