@@ -77,7 +77,8 @@ def scan_project(root: Path) -> list[Diagnostic]:
             )
         )
 
-    if not (root / ".gitignore").is_file():
+    gitignore_path = root / ".gitignore"
+    if not gitignore_path.is_file():
         findings.append(
             Diagnostic(
                 code="GIT001",
@@ -89,6 +90,24 @@ def scan_project(root: Path) -> list[Diagnostic]:
                 ),
             )
         )
+    else:
+        try:
+            gitignore_is_empty = not gitignore_path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError):
+            gitignore_is_empty = False
+
+        if gitignore_is_empty:
+            findings.append(
+                Diagnostic(
+                    code="GIT002",
+                    severity="warning",
+                    message="The .gitignore file is empty.",
+                    recommendation=(
+                        "Add ignore patterns for virtual environments, bytecode, "
+                        "test caches, and local secrets."
+                    ),
+                )
+            )
 
     tests_dir = root / "tests"
     if not tests_dir.is_dir():
