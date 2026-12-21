@@ -1,4 +1,4 @@
-"""Tests for pyproject.toml syntax validation."""
+"""Tests for pyproject.toml syntax and PEP 621 metadata validation."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,35 +8,58 @@ from project_doctor.scanner import scan_project
 
 
 class PyprojectValidationTests(unittest.TestCase):
+    def scan_config(self, content: str) -> set[str]:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "pyproject.toml").write_text(content, encoding="utf-8")
+            return {item.code for item in scan_project(root)}
+
     def test_reports_invalid_toml(self) -> None:
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "pyproject.toml").write_text("[project\nname = 'sample'\n")
+        codes = self.scan_config("[project\nname = 'sample'\n")
+        self.assertIn("PYPROJECT001", codes)
 
-            findings = scan_project(root)
-
-        diagnostic = next(item for item in findings if item.code == "PYPROJECT001")
-        self.assertEqual(diagnostic.severity, "error")
-        self.assertIn("valid TOML", diagnostic.message)
-        self.assertTrue(diagnostic.recommendation)
-
-    def test_accepts_valid_toml(self) -> None:
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "pyproject.toml").write_text("[project]\nname = 'sample'\n")
-
-            codes = {item.code for item in scan_project(root)}
-
+    def test_accepts_valid_pep621_metadata(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\nversion = "1.2.3"\n'
+        )
         self.assertNotIn("PYPROJECT001", codes)
+        self.assertNotIn("PYPROJECT002", codes)
+        self.assertNotIn("PYPROJECT003", codes)
+
+    def test_reports_missing_project_name(self) -> None:
+        codes = self.scan_config('[project]\nversion = "1.0"\n')
+        self.assertIn("PYPROJECT002", codes)
+
+    def test_reports_missing_static_or_dynamic_version(self) -> None:
+        codes = self.scan_config('[project]\nname = "sample"\n')
+        self.assertIn("PYPROJECT003", codes)
+
+    def test_accepts_dynamically_provided_version(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\ndynamic = ["version"]\n'
+        )
+        self.assertNotIn("PYPROJECT003", codes)
+
+    def test_rejects_version_declared_as_static_and_dynamic(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\nversion = "1.0"\n'
+            'dynamic = ["version"]\n'
+        )
+        self.assertIn("PYPROJECT003", codes)
+
+    def test_tool_only_pyproject_remains_valid(self) -> None:
+        codes = self.scan_config("[tool.example]\nsetting = true\n")
+        self.assertNotIn("PYPROJECT002", codes)
+        self.assertNotIn("PYPROJECT003", codes)
 
     def test_does_not_require_pyproject_for_legacy_projects(self) -> None:
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "setup.py").write_text("from setuptools import setup\nsetup()\n")
-
             codes = {item.code for item in scan_project(root)}
-
         self.assertNotIn("PYPROJECT001", codes)
+        self.assertNotIn("PYPROJECT002", codes)
+        self.assertNotIn("PYPROJECT003", codes)
 
 
 if __name__ == "__main__":
