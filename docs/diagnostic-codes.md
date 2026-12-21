@@ -11,8 +11,9 @@ Python Project Doctor reports findings with stable diagnostic codes. Each findin
 | `PYPROJECT002` | error | The PEP 621 `[project]` table is missing a valid package name. |
 | `PYPROJECT003` | error | The PEP 621 `[project]` table has an invalid version declaration. |
 | `PYPROJECT004` | error | The PEP 621 dependency or optional-dependency declarations have an invalid type or conflict with `dynamic`. |
+| `PYPROJECT005` | error | The PEP 621 `requires-python` field is not a non-empty string or conflicts with `dynamic`. |
 
-The PEP 621 checks run only when a `[project]` table is present. Tool-only `pyproject.toml` files and legacy projects without this table are not required to define PEP 621 metadata. A version may be supplied statically or declared in the `dynamic` array. Dependency fields must contain arrays of non-empty requirement strings; optional dependencies must be grouped under `[project.optional-dependencies]`.
+The PEP 621 checks run only when a `[project]` table is present. Tool-only `pyproject.toml` files and legacy projects without this table are not required to define PEP 621 metadata. A version may be supplied statically or declared in the `dynamic` array. Dependency fields must contain arrays of non-empty requirement strings; optional dependencies must be grouped under `[project.optional-dependencies]`. When present, `requires-python` must be a non-empty string. These checks validate the field type and declaration shape, not the full PEP 440 version-specifier syntax.
 
 ## Local environment
 

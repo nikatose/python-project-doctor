@@ -201,6 +201,39 @@ def scan_project(root: Path) -> list[Diagnostic]:
                             )
                         )
 
+                    requires_python = project.get("requires-python")
+                    requires_python_is_valid = (
+                        requires_python is None
+                        or (
+                            isinstance(requires_python, str)
+                            and bool(requires_python.strip())
+                        )
+                    )
+                    requires_python_is_dynamic = (
+                        valid_dynamic
+                        and "requires-python" in dynamic
+                        and "requires-python" in project
+                    )
+                    if (
+                        not requires_python_is_valid
+                        or requires_python_is_dynamic
+                    ):
+                        findings.append(
+                            Diagnostic(
+                                code="PYPROJECT005",
+                                severity="error",
+                                message=(
+                                    "The [project] requires-python field must be a "
+                                    "non-empty string and must not also be listed as dynamic."
+                                ),
+                                recommendation=(
+                                    "Set requires-python to a non-empty string such as "
+                                    "\">=3.10\", or remove the static field when "
+                                    "declaring it as dynamic."
+                                ),
+                            )
+                        )
+
     if not any((root / name).is_file() for name in DEPENDENCY_FILES):
         findings.append(
             Diagnostic(
