@@ -90,13 +90,23 @@ def scan_project(root: Path) -> list[Diagnostic]:
             )
         )
 
-    if not (root / "tests").is_dir():
+    tests_dir = root / "tests"
+    if not tests_dir.is_dir():
         findings.append(
             Diagnostic(
                 code="TESTS001",
                 severity="warning",
                 message="No tests directory was found.",
                 recommendation="Add automated tests for the project's core behavior.",
+            )
+        )
+    elif not any(tests_dir.rglob("test*.py")):
+        findings.append(
+            Diagnostic(
+                code="TESTS002",
+                severity="warning",
+                message="The tests directory contains no files matching test*.py.",
+                recommendation="Add discoverable Python test files, for example test_example.py.",
             )
         )
 
