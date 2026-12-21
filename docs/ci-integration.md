@@ -18,17 +18,17 @@ The command returns:
 
 - `0` when no finding reaches the selected severity threshold.
 - `1` when at least one finding reaches the threshold.
-- `2` when the project path is invalid or the CLI arguments are invalid.
+- `2` when the project path is invalid, report output fails, or CLI arguments are invalid.
 
 Use `--fail-on error` to fail only on errors, or `--fail-on info` to fail on any finding. The existing `--strict` option is equivalent to `--fail-on warning`.
 
 ## Save a SARIF report as an artifact
 
-SARIF output can be generated and stored with the workflow run:
+Use `--output` to write the report directly to a file:
 
 ```yaml
 - name: Generate project diagnostics
-  run: project-doctor . --format sarif > project-doctor.sarif
+  run: project-doctor . --format sarif --output project-doctor.sarif
 
 - name: Upload SARIF report artifact
   uses: actions/upload-artifact@v4
@@ -37,7 +37,7 @@ SARIF output can be generated and stored with the workflow run:
     path: project-doctor.sarif
 ```
 
-This keeps report generation separate from the policy check, so the SARIF file is still available even if a later threshold check fails.
+The output directory must already exist. The command writes UTF-8 output and does not create parent directories. Report generation is separate from the policy check, so the SARIF file can still be uploaded even if a later threshold check fails.
 
 ## Optional code-scanning upload
 
@@ -64,4 +64,4 @@ Availability of code-scanning upload depends on the repository's GitHub plan and
 - Use `markdown` for a report that people can read in an issue or pull request.
 - Use `sarif` for code-scanning workflows and SARIF-compatible tools.
 
-All report formats inspect the same diagnostics. The selected output format does not change the scanner's read-only behavior.
+Use `--output FILE` with any format to save the report instead of printing it to standard output. All report formats inspect the same diagnostics. The scanner remains read-only; writing a report is an explicit CLI action.
