@@ -22,6 +22,7 @@ class TestDiscoveryTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             nested = Path(directory) / "tests" / "unit"
             nested.mkdir(parents=True)
+            (nested / "__init__.py").write_text("")
             (nested / "test_sample.py").write_text("def test_example(): pass\n")
 
             codes = {item.code for item in scan_project(Path(directory))}
