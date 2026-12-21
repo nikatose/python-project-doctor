@@ -25,9 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json", "json-summary", "markdown"),
+        choices=("text", "json", "json-summary", "markdown", "sarif"),
         default="text",
-        help="Output format: text, json, json-summary, or markdown (default: text).",
+        help="Output format: text, json, json-summary, markdown, or sarif (default: text).",
     )
     parser.add_argument(
         "--strict",
@@ -85,6 +85,51 @@ def render_markdown(findings: list) -> str:
     return "\n".join(lines).rstrip()
 
 
+def render_sarif(findings: list) -> str:
+    """Render findings as a SARIF 2.1.0 document for code-scanning tools."""
+    levels = {"error": "error", "warning": "warning", "info": "note"}
+    rules_by_code = {}
+    for finding in findings:
+        rules_by_code.setdefault(finding.code, finding)
+
+    rules = [
+        {
+            "id": code,
+            "name": code,
+            "shortDescription": {"text": finding.message},
+            "fullDescription": {"text": finding.recommendation},
+            "defaultConfiguration": {"level": levels[finding.severity]},
+        }
+        for code, finding in sorted(rules_by_code.items())
+    ]
+    results = [
+        {
+            "ruleId": finding.code,
+            "level": levels[finding.severity],
+            "message": {"text": finding.message},
+            "properties": {"recommendation": finding.recommendation},
+        }
+        for finding in findings
+    ]
+    report = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "Python Project Doctor",
+                        "version": __version__,
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+    return json.dumps(report, indent=2)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -100,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         print(render_json_summary(findings))
     elif args.format == "markdown":
         print(render_markdown(findings))
+    elif args.format == "sarif":
+        print(render_sarif(findings))
     else:
         print(render_text(findings))
         print(f"\nSummary: {len(findings)} finding(s).")
