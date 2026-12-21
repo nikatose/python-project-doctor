@@ -1,0 +1,41 @@
+# Diagnostic reference
+
+Python Project Doctor reports findings with stable diagnostic codes. Each finding includes a severity, a short explanation, and a recommended next step.
+
+## Project configuration
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `DEPENDENCIES001` | warning | No recognized Python dependency or project configuration file was found. |
+| `PYPROJECT001` | error | The existing `pyproject.toml` could not be parsed as valid TOML. |
+
+## Local environment
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `ENVIRONMENT001` | info | No `.venv`, `venv`, or `env` directory was found. This is informational because a project may use another environment manager. |
+
+## Documentation and Git
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `DOCS001` | warning | No supported README filename was found. |
+| `GIT001` | warning | No `.gitignore` file was found. |
+| `GIT002` | warning | A `.gitignore` file exists but is empty or contains only whitespace. |
+
+## Tests
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `TESTS001` | warning | No `tests/` directory was found. |
+| `TESTS002` | warning | The `tests/` directory contains no files matching `test*.py`. |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Scan completed. In strict mode, no warning or error was found. |
+| `1` | Strict mode found at least one warning or error. |
+| `2` | The supplied project path does not exist or is not a directory. |
+
+The scanner is read-only. It does not install dependencies, execute code from the inspected project, access the network, or modify project files.
