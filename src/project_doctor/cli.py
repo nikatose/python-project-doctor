@@ -12,6 +12,9 @@ from project_doctor import __version__
 from project_doctor.scanner import scan_project
 
 
+SEVERITY_RANKS = {"info": 1, "warning": 2, "error": 3}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="project-doctor",
@@ -25,14 +28,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json", "json-summary", "markdown"),
+        choices=("text", "json", "json-summary", "markdown", "sarif"),
         default="text",
-        help="Output format: text, json, json-summary, or markdown (default: text).",
+        help="Output format: text, json, json-summary, markdown, or sarif (default: text).",
     )
-    parser.add_argument(
+    failure_group = parser.add_mutually_exclusive_group()
+    failure_group.add_argument(
         "--strict",
         action="store_true",
         help="Return exit code 1 when warnings or errors are found.",
+    )
+    failure_group.add_argument(
+        "--fail-on",
+        choices=("info", "warning", "error"),
+        metavar="SEVERITY",
+        help=(
+            "Return exit code 1 when a finding at this severity or higher is present "
+            "(info, warning, or error)."
+        ),
     )
     parser.add_argument(
         "--version",
@@ -85,6 +98,51 @@ def render_markdown(findings: list) -> str:
     return "\n".join(lines).rstrip()
 
 
+def render_sarif(findings: list) -> str:
+    """Render findings as a SARIF 2.1.0 document for code-scanning tools."""
+    levels = {"error": "error", "warning": "warning", "info": "note"}
+    rules_by_code = {}
+    for finding in findings:
+        rules_by_code.setdefault(finding.code, finding)
+
+    rules = [
+        {
+            "id": code,
+            "name": code,
+            "shortDescription": {"text": finding.message},
+            "fullDescription": {"text": finding.recommendation},
+            "defaultConfiguration": {"level": levels[finding.severity]},
+        }
+        for code, finding in sorted(rules_by_code.items())
+    ]
+    results = [
+        {
+            "ruleId": finding.code,
+            "level": levels[finding.severity],
+            "message": {"text": finding.message},
+            "properties": {"recommendation": finding.recommendation},
+        }
+        for finding in findings
+    ]
+    report = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "Python Project Doctor",
+                        "version": __version__,
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+    return json.dumps(report, indent=2)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -100,12 +158,21 @@ def main(argv: list[str] | None = None) -> int:
         print(render_json_summary(findings))
     elif args.format == "markdown":
         print(render_markdown(findings))
+    elif args.format == "sarif":
+        print(render_sarif(findings))
     else:
         print(render_text(findings))
         print(f"\nSummary: {len(findings)} finding(s).")
 
-    has_problems = any(item.severity in {"warning", "error"} for item in findings)
-    return 1 if args.strict and has_problems else 0
+    threshold = "warning" if args.strict else args.fail_on
+    if threshold is None:
+        return 0
+
+    minimum_rank = SEVERITY_RANKS[threshold]
+    has_matching_finding = any(
+        SEVERITY_RANKS[item.severity] >= minimum_rank for item in findings
+    )
+    return 1 if has_matching_finding else 0
 
 
 if __name__ == "__main__":
