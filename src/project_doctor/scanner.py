@@ -121,6 +121,55 @@ def scan_project(root: Path) -> list[Diagnostic]:
                             )
                         )
 
+                    dependencies = project.get("dependencies", [])
+                    optional_dependencies = project.get("optional-dependencies", {})
+                    dependency_fields_valid = (
+                        isinstance(dependencies, list)
+                        and all(
+                            isinstance(item, str) and bool(item.strip())
+                            for item in dependencies
+                        )
+                        and isinstance(optional_dependencies, dict)
+                        and all(
+                            isinstance(group, str)
+                            and bool(group.strip())
+                            and isinstance(requirements, list)
+                            and all(
+                                isinstance(item, str) and bool(item.strip())
+                                for item in requirements
+                            )
+                            for group, requirements in optional_dependencies.items()
+                        )
+                    )
+                    dependencies_are_dynamic = (
+                        valid_dynamic
+                        and (
+                            ("dependencies" in dynamic and "dependencies" in project)
+                            or (
+                                "optional-dependencies" in dynamic
+                                and "optional-dependencies" in project
+                            )
+                        )
+                    )
+                    if not dependency_fields_valid or dependencies_are_dynamic:
+                        findings.append(
+                            Diagnostic(
+                                code="PYPROJECT004",
+                                severity="error",
+                                message=(
+                                    "The [project] dependency declarations must use "
+                                    "non-empty PEP 508 strings in arrays and named "
+                                    "optional-dependency groups."
+                                ),
+                                recommendation=(
+                                    "Use dependencies = [\"package>=1\"] and "
+                                    "[project.optional-dependencies] groups containing "
+                                    "arrays of requirement strings. Do not declare a "
+                                    "field as both static and dynamic."
+                                ),
+                            )
+                        )
+
     if not any((root / name).is_file() for name in DEPENDENCY_FILES):
         findings.append(
             Diagnostic(

@@ -47,6 +47,34 @@ class PyprojectValidationTests(unittest.TestCase):
         )
         self.assertIn("PYPROJECT003", codes)
 
+    def test_accepts_valid_required_and_optional_dependencies(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\n'
+            'dependencies = ["requests>=2"]\n'
+            '[project.optional-dependencies]\ntest = ["pytest>=8"]\n'
+        )
+        self.assertNotIn("PYPROJECT004", codes)
+
+    def test_rejects_non_string_dependency_entries(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\ndependencies = [1]\n'
+        )
+        self.assertIn("PYPROJECT004", codes)
+
+    def test_rejects_invalid_optional_dependency_group(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\n'
+            '[project.optional-dependencies]\ntest = "pytest"\n'
+        )
+        self.assertIn("PYPROJECT004", codes)
+
+    def test_rejects_static_and_dynamic_dependency_declarations(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\ndependencies = ["requests"]\n'
+            'dynamic = ["dependencies"]\n'
+        )
+        self.assertIn("PYPROJECT004", codes)
+
     def test_tool_only_pyproject_remains_valid(self) -> None:
         codes = self.scan_config("[tool.example]\nsetting = true\n")
         self.assertNotIn("PYPROJECT002", codes)
