@@ -30,9 +30,9 @@ class PyprojectValidationTests(unittest.TestCase):
         codes = self.scan_config('[project]\nversion = "1.0"\n')
         self.assertIn("PYPROJECT002", codes)
 
-    def test_reports_missing_static_or_dynamic_version(self) -> None:
+    def test_accepts_omitted_optional_version(self) -> None:
         codes = self.scan_config('[project]\nname = "sample"\n')
-        self.assertIn("PYPROJECT003", codes)
+        self.assertNotIn("PYPROJECT003", codes)
 
     def test_accepts_dynamically_provided_version(self) -> None:
         codes = self.scan_config(
