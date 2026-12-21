@@ -21,7 +21,9 @@ class ScanProjectTests(unittest.TestCase):
     def test_well_documented_project_has_no_warnings(self) -> None:
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "pyproject.toml").write_text("[project]\nname='sample'\n")
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "sample"\nversion = "1.0.0"\n'
+            )
             (root / "README.md").write_text("# Sample\n")
             (root / ".gitignore").write_text("__pycache__/\n")
             tests_dir = root / "tests"
