@@ -1,7 +1,7 @@
 """Tests for the command-line interface."""
 
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -32,7 +32,9 @@ class CliTests(unittest.TestCase):
             (root / "pyproject.toml").write_text("[project]\nname = 'sample'\n")
             (root / "README.md").write_text("# Sample\n")
             (root / ".gitignore").write_text("__pycache__/\n")
-            (root / "tests").mkdir()
+            tests_dir = root / "tests"
+            tests_dir.mkdir()
+            (tests_dir / "test_sample.py").write_text("def test_example(): pass\n")
             (root / ".venv").mkdir()
 
             code, output = self.run_cli([directory, "--format", "json"])
@@ -58,10 +60,12 @@ class CliTests(unittest.TestCase):
     def test_nonexistent_path_returns_error_code(self) -> None:
         with TemporaryDirectory() as directory:
             missing = str(Path(directory) / "missing")
-            code, output = self.run_cli([missing])
+            error_output = StringIO()
+            with redirect_stderr(error_output):
+                code = main([missing])
 
         self.assertEqual(code, 2)
-        self.assertIn("does not exist", output)
+        self.assertIn("does not exist", error_output.getvalue())
 
 
 if __name__ == "__main__":
