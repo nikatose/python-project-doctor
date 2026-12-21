@@ -75,6 +75,41 @@ class PyprojectValidationTests(unittest.TestCase):
         )
         self.assertIn("PYPROJECT004", codes)
 
+    def test_accepts_requires_python_string(self) -> None:
+        codes = self.scan_config(
+            '[project]\\nname = "sample"\\nrequires-python = ">=3.10"\\n'
+        )
+        self.assertNotIn("PYPROJECT005", codes)
+
+    def test_accepts_omitted_requires_python(self) -> None:
+        codes = self.scan_config('[project]\\nname = "sample"\\n')
+        self.assertNotIn("PYPROJECT005", codes)
+
+    def test_rejects_empty_requires_python(self) -> None:
+        codes = self.scan_config(
+            '[project]\\nname = "sample"\\nrequires-python = "  "'
+        )
+        self.assertIn("PYPROJECT005", codes)
+
+    def test_rejects_non_string_requires_python(self) -> None:
+        codes = self.scan_config(
+            '[project]\\nname = "sample"\\nrequires-python = 3.10'
+        )
+        self.assertIn("PYPROJECT005", codes)
+
+    def test_rejects_static_and_dynamic_requires_python(self) -> None:
+        codes = self.scan_config(
+            '[project]\\nname = "sample"\\nrequires-python = ">=3.10"\\n'
+            'dynamic = ["requires-python"]\\n'
+        )
+        self.assertIn("PYPROJECT005", codes)
+
+    def test_accepts_dynamic_requires_python(self) -> None:
+        codes = self.scan_config(
+            '[project]\\nname = "sample"\\ndynamic = ["requires-python"]\\n'
+        )
+        self.assertNotIn("PYPROJECT005", codes)
+
     def test_tool_only_pyproject_remains_valid(self) -> None:
         codes = self.scan_config("[tool.example]\nsetting = true\n")
         self.assertNotIn("PYPROJECT002", codes)
