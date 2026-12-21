@@ -40,6 +40,20 @@ class PyprojectValidationTests(unittest.TestCase):
         )
         self.assertNotIn("PYPROJECT003", codes)
 
+    def test_rejects_dynamic_field_that_is_not_an_array(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\ndynamic = "version"\n'
+        )
+        self.assertIn("PYPROJECT006", codes)
+        self.assertNotIn("PYPROJECT003", codes)
+
+    def test_rejects_non_string_dynamic_entries(self) -> None:
+        codes = self.scan_config(
+            '[project]\nname = "sample"\ndynamic = [1]\n'
+        )
+        self.assertIn("PYPROJECT006", codes)
+        self.assertNotIn("PYPROJECT003", codes)
+
     def test_rejects_version_declared_as_static_and_dynamic(self) -> None:
         codes = self.scan_config(
             '[project]\nname = "sample"\nversion = "1.0"\n'

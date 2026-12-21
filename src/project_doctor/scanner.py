@@ -128,13 +128,24 @@ def scan_project(root: Path) -> list[Diagnostic]:
                     valid_dynamic = isinstance(dynamic, list) and all(
                         isinstance(field, str) for field in dynamic
                     )
+                    if not valid_dynamic:
+                        findings.append(
+                            Diagnostic(
+                                code="PYPROJECT006",
+                                severity="error",
+                                message="The [project] dynamic field must be an array of strings.",
+                                recommendation=(
+                                    "Set dynamic to an array of metadata field names, "
+                                    "for example dynamic = [\"version\"]."
+                                ),
+                            )
+                        )
                     version_is_dynamic = valid_dynamic and "version" in dynamic
                     version_is_valid = (
                         isinstance(version, str) and bool(version.strip())
                     )
                     if (
-                        not valid_dynamic
-                        or (version is not None and not version_is_valid)
+                        (version is not None and not version_is_valid)
                         or (version is not None and version_is_dynamic)
                     ):
                         findings.append(
@@ -189,7 +200,7 @@ def scan_project(root: Path) -> list[Diagnostic]:
                                 severity="error",
                                 message=(
                                     "The [project] dependency declarations must use "
-                                    "non-empty PEP 508 strings in arrays and named "
+                                    "non-empty strings in arrays and named "
                                     "optional-dependency groups."
                                 ),
                                 recommendation=(
