@@ -26,6 +26,29 @@ class CliTests(unittest.TestCase):
         self.assertIsInstance(payload, list)
         self.assertIn("code", payload[0])
 
+    def test_json_output_is_empty_for_clean_project(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "pyproject.toml").write_text("[project]\nname = 'sample'\n")
+            (root / "README.md").write_text("# Sample\n")
+            (root / ".gitignore").write_text("__pycache__/\n")
+            (root / "tests").mkdir()
+            (root / ".venv").mkdir()
+
+            code, output = self.run_cli([directory, "--format", "json"])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output), [])
+
+    def test_version_flag_prints_version_and_exits_successfully(self) -> None:
+        output = StringIO()
+        with redirect_stdout(output):
+            with self.assertRaises(SystemExit) as exit_info:
+                main(["--version"])
+
+        self.assertEqual(exit_info.exception.code, 0)
+        self.assertIn("project-doctor", output.getvalue())
+
     def test_strict_mode_fails_on_warnings(self) -> None:
         with TemporaryDirectory() as directory:
             code, _ = self.run_cli([directory, "--strict"])
