@@ -17,7 +17,9 @@ class StrictModeExitCodeTests(unittest.TestCase):
     def test_strict_mode_returns_zero_for_info_only_findings(self) -> None:
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "pyproject.toml").write_text("[project]\nname = 'sample'\n")
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "sample"\nversion = "1.0.0"\n'
+            )
             (root / "README.md").write_text("# Sample\n")
             (root / ".gitignore").write_text("__pycache__/\n")
             tests_dir = root / "tests"

@@ -50,7 +50,7 @@ def scan_project(root: Path) -> list[Diagnostic]:
     if pyproject_path.is_file():
         try:
             with pyproject_path.open("rb") as config_file:
-                tomllib.load(config_file)
+                config = tomllib.load(config_file)
         except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
             findings.append(
                 Diagnostic(
@@ -62,6 +62,64 @@ def scan_project(root: Path) -> list[Diagnostic]:
                     ),
                 )
             )
+        else:
+            project = config.get("project")
+            if project is not None:
+                if not isinstance(project, dict):
+                    findings.append(
+                        Diagnostic(
+                            code="PYPROJECT002",
+                            severity="error",
+                            message="The [project] metadata must be a TOML table.",
+                            recommendation=(
+                                "Replace the project value with a [project] table "
+                                "containing valid PEP 621 metadata."
+                            ),
+                        )
+                    )
+                else:
+                    name = project.get("name")
+                    if not isinstance(name, str) or not name.strip():
+                        findings.append(
+                            Diagnostic(
+                                code="PYPROJECT002",
+                                severity="error",
+                                message="The [project] table must define a non-empty string name.",
+                                recommendation=(
+                                    "Add a valid name = \"package-name\" entry to "
+                                    "the [project] table."
+                                ),
+                            )
+                        )
+
+                    dynamic = project.get("dynamic", [])
+                    version = project.get("version")
+                    valid_dynamic = isinstance(dynamic, list) and all(
+                        isinstance(field, str) for field in dynamic
+                    )
+                    version_is_dynamic = valid_dynamic and "version" in dynamic
+                    version_is_valid = (
+                        isinstance(version, str) and bool(version.strip())
+                    )
+                    if (
+                        not valid_dynamic
+                        or (version is not None and not version_is_valid)
+                        or (version is not None and version_is_dynamic)
+                    ):
+                        findings.append(
+                            Diagnostic(
+                                code="PYPROJECT003",
+                                severity="error",
+                                message=(
+                                    "The [project] version must be a non-empty "
+                                    "string and must not also be listed as dynamic."
+                                ),
+                                recommendation=(
+                                    "Use a non-empty version string, or remove the "
+                                    "static version when declaring it as dynamic."
+                                ),
+                            )
+                        )
 
     if not any((root / name).is_file() for name in DEPENDENCY_FILES):
         findings.append(
