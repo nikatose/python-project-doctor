@@ -5,6 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
+
 
 @dataclass(frozen=True)
 class Diagnostic:
@@ -40,6 +45,23 @@ def scan_project(root: Path) -> list[Diagnostic]:
         raise ValueError(f"Project path is not a directory: {root}")
 
     findings: list[Diagnostic] = []
+
+    pyproject_path = root / "pyproject.toml"
+    if pyproject_path.is_file():
+        try:
+            with pyproject_path.open("rb") as config_file:
+                tomllib.load(config_file)
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+            findings.append(
+                Diagnostic(
+                    code="PYPROJECT001",
+                    severity="error",
+                    message=f"The pyproject.toml file is not valid TOML: {exc}.",
+                    recommendation=(
+                        "Fix the TOML syntax in pyproject.toml and run the check again."
+                    ),
+                )
+            )
 
     if not any((root / name).is_file() for name in DEPENDENCY_FILES):
         findings.append(
