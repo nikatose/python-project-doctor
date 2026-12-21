@@ -260,7 +260,11 @@ def scan_project(root: Path) -> list[Diagnostic]:
             )
         )
 
-    if not any((root / name).is_file() for name in ("README.md", "README.rst", "README")):
+    readme_paths = [
+        root / name for name in ("README.md", "README.rst", "README")
+        if (root / name).is_file()
+    ]
+    if not readme_paths:
         findings.append(
             Diagnostic(
                 code="DOCS001",
@@ -269,6 +273,27 @@ def scan_project(root: Path) -> list[Diagnostic]:
                 recommendation="Add a README with installation and usage instructions.",
             )
         )
+    else:
+        readme_contents = []
+        readmes_readable = True
+        for readme_path in readme_paths:
+            try:
+                readme_contents.append(readme_path.read_bytes())
+            except OSError:
+                readmes_readable = False
+                break
+        if readmes_readable and not any(content.strip() for content in readme_contents):
+            findings.append(
+                Diagnostic(
+                    code="DOCS002",
+                    severity="warning",
+                    message="The project README file is empty or contains only whitespace.",
+                    recommendation=(
+                        "Add useful project information, such as its purpose, "
+                        "installation steps, and basic usage."
+                    ),
+                )
+            )
 
     gitignore_path = root / ".gitignore"
     if not gitignore_path.is_file():
@@ -286,21 +311,31 @@ def scan_project(root: Path) -> list[Diagnostic]:
     else:
         try:
             gitignore_is_empty = not gitignore_path.read_text(encoding="utf-8").strip()
-        except (OSError, UnicodeError):
-            gitignore_is_empty = False
-
-        if gitignore_is_empty:
+        except (OSError, UnicodeError) as exc:
             findings.append(
                 Diagnostic(
-                    code="GIT002",
+                    code="GIT003",
                     severity="warning",
-                    message="The .gitignore file is empty.",
+                    message=f"The .gitignore file could not be read: {exc}.",
                     recommendation=(
-                        "Add ignore patterns for virtual environments, bytecode, "
-                        "test caches, and local secrets."
+                        "Make sure .gitignore is readable and saved as UTF-8, "
+                        "then run the check again."
                     ),
                 )
             )
+        else:
+            if gitignore_is_empty:
+                findings.append(
+                    Diagnostic(
+                        code="GIT002",
+                        severity="warning",
+                        message="The .gitignore file is empty.",
+                        recommendation=(
+                            "Add ignore patterns for virtual environments, bytecode, "
+                            "test caches, and local secrets."
+                        ),
+                    )
+                )
 
     tests_dir = root / "tests"
     if not tests_dir.is_dir():

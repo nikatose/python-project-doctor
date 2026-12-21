@@ -26,8 +26,10 @@ The PEP 621 checks run only when a `[project]` table is present. Tool-only `pypr
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | `DOCS001` | warning | No supported README filename was found. |
+| `DOCS002` | warning | A supported README file exists but is empty or contains only whitespace. |
 | `GIT001` | warning | No `.gitignore` file was found. |
 | `GIT002` | warning | A `.gitignore` file exists but is empty or contains only whitespace. |
+| `GIT003` | warning | The `.gitignore` file could not be read as UTF-8 or because of a filesystem error. |
 
 ## Tests
 
