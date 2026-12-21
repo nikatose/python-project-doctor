@@ -53,9 +53,10 @@ class ReportFileOutputTests(unittest.TestCase):
             code = main(
                 [directory, "--strict", "--format", "markdown", "--output", str(output_path)]
             )
+            output_exists = output_path.is_file()
 
         self.assertEqual(code, 1)
-        self.assertTrue(output_path.is_file())
+        self.assertTrue(output_exists)
 
 
 if __name__ == "__main__":
