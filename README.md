@@ -46,6 +46,12 @@ Print machine-readable JSON:
 project-doctor . --format json
 ```
 
+Create a Markdown report suitable for an issue or pull request:
+
+```bash
+project-doctor . --format markdown
+```
+
 Use strict mode to return exit code `1` when warnings or errors are found:
 
 ```bash
