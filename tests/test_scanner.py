@@ -24,7 +24,9 @@ class ScanProjectTests(unittest.TestCase):
             (root / "pyproject.toml").write_text("[project]\nname='sample'\n")
             (root / "README.md").write_text("# Sample\n")
             (root / ".gitignore").write_text("__pycache__/\n")
-            (root / "tests").mkdir()
+            tests_dir = root / "tests"
+            tests_dir.mkdir()
+            (tests_dir / "test_sample.py").write_text("def test_example(): pass\n")
 
             findings = scan_project(root)
 
