@@ -32,6 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         help="Output format: text, json, json-summary, markdown, or sarif (default: text).",
     )
+    parser.add_argument(
+        "--output",
+        metavar="FILE",
+        help="Write the report to FILE instead of standard output.",
+    )
     failure_group = parser.add_mutually_exclusive_group()
     failure_group.add_argument(
         "--strict",
@@ -143,6 +148,21 @@ def render_sarif(findings: list) -> str:
     return json.dumps(report, indent=2)
 
 
+def render_report(output_format: str, findings: list) -> str:
+    """Render findings in the requested format without performing file I/O."""
+    if output_format == "json":
+        return json.dumps([asdict(item) for item in findings], indent=2)
+    if output_format == "json-summary":
+        return render_json_summary(findings)
+    if output_format == "markdown":
+        return render_markdown(findings)
+    if output_format == "sarif":
+        return render_sarif(findings)
+
+    report = render_text(findings)
+    return f"{report}\n\nSummary: {len(findings)} finding(s)."
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -152,17 +172,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
-    if args.format == "json":
-        print(json.dumps([asdict(item) for item in findings], indent=2))
-    elif args.format == "json-summary":
-        print(render_json_summary(findings))
-    elif args.format == "markdown":
-        print(render_markdown(findings))
-    elif args.format == "sarif":
-        print(render_sarif(findings))
+    report = render_report(args.format, findings)
+    if args.output:
+        try:
+            Path(args.output).expanduser().write_text(report + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"Error: cannot write report to {args.output}: {exc}", file=sys.stderr)
+            return 2
     else:
-        print(render_text(findings))
-        print(f"\nSummary: {len(findings)} finding(s).")
+        print(report)
 
     threshold = "warning" if args.strict else args.fail_on
     if threshold is None:
