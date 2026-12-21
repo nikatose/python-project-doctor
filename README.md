@@ -12,7 +12,7 @@ Python Project Doctor is designed to give developers a quick first-pass health c
 - Checks whether a `tests/` directory exists.
 - Validates basic PEP 621 project metadata in `pyproject.toml`.
 - Prints actionable findings in text, JSON, JSON summary, Markdown, or SARIF.
-- Supports strict mode for CI scripts.
+- Supports configurable severity thresholds for CI scripts.
 - Never modifies the inspected project.
 
 ## Requirements
@@ -65,19 +65,23 @@ Create a SARIF 2.1.0 report for code-scanning integrations:
 project-doctor . --format sarif
 ```
 
-Use strict mode to return exit code `1` when warnings or errors are found:
+Choose which severity should make a CI command fail:
 
 ```bash
-project-doctor . --strict
+project-doctor . --fail-on error
+project-doctor . --fail-on warning
+project-doctor . --fail-on info
 ```
+
+The existing `--strict` flag remains equivalent to `--fail-on warning`. The two options cannot be combined.
 
 Exit codes:
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Scan completed; strict-mode conditions were not triggered. |
-| `1` | Strict mode found at least one warning or error. |
-| `2` | The supplied path is missing or is not a directory. |
+| `0` | Scan completed; the selected failure threshold was not reached. |
+| `1` | A finding met the selected failure threshold. |
+| `2` | The supplied path is missing or is not a directory, or CLI arguments are invalid. |
 
 ## Development
 
