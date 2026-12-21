@@ -10,7 +10,8 @@ Python Project Doctor is designed to give developers a quick first-pass health c
 - Checks for common local virtual-environment directories.
 - Looks for a project README and `.gitignore`.
 - Checks whether a `tests/` directory exists.
-- Prints actionable findings in human-readable text or JSON.
+- Validates basic PEP 621 project metadata in `pyproject.toml`.
+- Prints actionable findings in text, JSON, JSON summary, Markdown, or SARIF.
 - Supports strict mode for CI scripts.
 - Never modifies the inspected project.
 
@@ -46,10 +47,22 @@ Print machine-readable JSON:
 project-doctor . --format json
 ```
 
+Print a JSON summary with severity totals:
+
+```bash
+project-doctor . --format json-summary
+```
+
 Create a Markdown report suitable for an issue or pull request:
 
 ```bash
 project-doctor . --format markdown
+```
+
+Create a SARIF 2.1.0 report for code-scanning integrations:
+
+```bash
+project-doctor . --format sarif
 ```
 
 Use strict mode to return exit code `1` when warnings or errors are found:
@@ -74,7 +87,7 @@ Run the test suite with the Python standard library:
 python -m unittest discover -s tests -v
 ```
 
-The GitHub Actions workflow tests Python 3.10–3.13.
+The GitHub Actions workflow tests Python 3.10–3.13 on Ubuntu and Windows.
 
 ## Current limitations
 
@@ -82,10 +95,8 @@ This is an early version. It checks a small set of common project conventions an
 
 ## Roadmap
 
-- Parse `pyproject.toml` and validate declared Python version requirements.
 - Detect dependency declaration inconsistencies.
 - Add configurable checks and severity levels.
-- Add richer JSON and Markdown reports.
 - Introduce opt-in, reviewable fixes for safe issues.
 
 ## License
