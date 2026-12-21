@@ -25,9 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "json"),
+        choices=("text", "json", "markdown"),
         default="text",
-        help="Output format (default: text).",
+        help="Output format: text, json, or markdown (default: text).",
     )
     parser.add_argument(
         "--strict",
@@ -53,6 +53,24 @@ def render_text(findings: list) -> str:
     return "\n".join(lines)
 
 
+def render_markdown(findings: list) -> str:
+    """Render findings as a Markdown report."""
+    if not findings:
+        return "# Python Project Doctor\n\nNo issues found."
+
+    lines = ["# Python Project Doctor", "", f"Found {len(findings)} issue(s).", ""]
+    for finding in findings:
+        lines.extend([
+            f"## {finding.code} - {finding.severity.upper()}",
+            "",
+            finding.message,
+            "",
+            f"**Recommendation:** {finding.recommendation}",
+            "",
+        ])
+    return "\n".join(lines).rstrip()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -64,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.format == "json":
         print(json.dumps([asdict(item) for item in findings], indent=2))
+    elif args.format == "markdown":
+        print(render_markdown(findings))
     else:
         print(render_text(findings))
         print(f"\nSummary: {len(findings)} finding(s).")
