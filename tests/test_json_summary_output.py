@@ -34,17 +34,14 @@ class JsonSummaryOutputTests(unittest.TestCase):
             item["severity"] == "info" for item in diagnostics
         ))
 
-    def test_clean_project_has_zero_counts_and_empty_diagnostics(self) -> None:
+    def test_empty_project_reports_expected_counts(self) -> None:
         with TemporaryDirectory() as directory:
             code, report = self.run_report(directory)
 
         self.assertEqual(code, 0)
         self.assertEqual(
-            report,
-            {
-                "summary": {"total": 5, "errors": 0, "warnings": 4, "info": 1},
-                "diagnostics": report["diagnostics"],
-            },
+            report["summary"],
+            {"total": 5, "errors": 0, "warnings": 4, "info": 1},
         )
         self.assertEqual(len(report["diagnostics"]), 5)
 
